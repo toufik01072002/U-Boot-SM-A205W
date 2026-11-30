@@ -29,7 +29,8 @@ else
 fi
 
 if ext4load ${bootdev} ${bootpart} ${ramdisk_addr_r} ${bootdir}/initramfs-alpine; then
-    echo "Alpine initramfs loaded"
+    setenv ramdisk_size ${filesize}
+    echo "Alpine initramfs loaded (${ramdisk_size} bytes)"
 else
     echo "ERROR: cannot read initramfs-alpine"
     exit
@@ -44,4 +45,4 @@ fi
 
 setenv bootargs "${console_args} ${alpine_args}"
 echo "Starting Alpine kernel..."
-booti ${kernel_addr_r} ${ramdisk_addr_r}:${filesize} ${fdt_addr_r}
+booti ${kernel_addr_r} ${ramdisk_addr_r}:${ramdisk_size} ${fdt_addr_r}
