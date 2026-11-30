@@ -1,0 +1,65 @@
+name: Build U-Boot ARM64 EFI app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-u-boot-efi.yml'
+      - 'README.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uboot-efi-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build AArch64 EFI application
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y             bc bison build-essential flex             gcc-aarch64-linux-gnu             device-tree-compiler             libgnutls28-dev             libssl-dev             python3 python3-dev python3-pip             python3-setuptools             swig             uuid-dev             wget
+
+      - name: Checkout U-Boot ARM64 EFI implementation
+        run: |
+          git clone --filter=blob:none https://github.com/imd-tec/qcom-u-boot.git u-boot
+          cd u-boot
+          git checkout --detach 7b4825015a6cc3b1a22180039913b9d82696a2bb
+
+      - name: Configure ARM64 EFI application
+        working-directory: u-boot
+        run: |
+          test -f configs/efi-arm_app64_defconfig
+          make CROSS_COMPILE=aarch64-linux-gnu- efi-arm_app64_defconfig
+          grep -E '^(CONFIG_ARM64=y|CONFIG_EFI_CLIENT=y|CONFIG_EFI_APP_64BIT=y|CONFIG_TARGET_EFI_ARM_APP64=y)' .config
+
+      - name: Build U-Boot EFI application
+        working-directory: u-boot
+        run: |
+          make CROSS_COMPILE=aarch64-linux-gnu- -j"$(nproc)" u-boot-app.efi
+          test -s u-boot-app.efi
+          file u-boot-app.efi
+          aarch64-linux-gnu-readelf -h u-boot-app.efi || true
+          mkdir -p ../dist
+          cp u-boot-app.efi ../dist/u-boot-sm-a205w.efi
+          {
+            echo "Source: imd-tec/qcom-u-boot"
+            echo "Commit: 7b4825015a6cc3b1a22180039913b9d82696a2bb"
+            echo "Config: efi-arm_app64_defconfig"
+            echo "Target: AArch64 UEFI application"
+            sha256sum ../dist/u-boot-sm-a205w.efi
+          } | tee ../dist/BUILD-INFO.txt
+
+      - name: Upload EFI application
+        uses: actions/upload-artifact@v4
+        with:
+          name: u-boot-sm-a205w-efi
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
