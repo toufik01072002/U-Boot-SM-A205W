@@ -9,6 +9,7 @@ on:
       - 'README.md'
       - 'PORTING.md'
       - 'board/samsung/sm-a205w/**'
+      - 'alpine/**'
 
 permissions:
   contents: read
@@ -85,6 +86,11 @@ jobs:
             echo "Board DTB: exynos7885-sm-a205w.dtb (diagnostic scaffold)"
             sha256sum ../dist/u-boot-sm-a205w.efi ../dist/exynos7885-sm-a205w.dtb
           } | tee ../dist/BUILD-INFO.txt
+
+      - name: Package Alpine boot profile
+        run: |
+          mkdir -p dist/alpine
+          cp alpine/boot.cmd alpine/README.md dist/alpine/
 
       - name: Upload EFI application and diagnostic DTB
         uses: actions/upload-artifact@v4
