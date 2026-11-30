@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Initial board description for Samsung Galaxy A20 SM-A205W.
+ *
+ * Based on the upstream Exynos7885 SoC description. This is a conservative
+ * bring-up DTB: UART2 is enabled for diagnostics; eMMC remains disabled until
+ * the A205W controller wiring, clocks, pinctrl and timing are validated.
+ */
+
+/dts-v1/;
+#include "exynos7885.dtsi"
+
+/ {
+	model = "Samsung Galaxy A20 (SM-A205W)";
+	compatible = "samsung,a205w", "samsung,exynos7885";
+
+	aliases {
+		serial0 = &serial_2;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+};
+
+&oscclk {
+	clock-frequency = <26000000>;
+};
+
+&serial_2 {
+	status = "okay";
+};
