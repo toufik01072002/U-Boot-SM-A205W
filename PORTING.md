@@ -37,3 +37,11 @@ still require validation against the device's known-good DTB.
 - No Android boot, recovery or vbmeta partition is modified.
 - The build produces EFI and DTB files as GitHub Actions artifacts only.
 - The EFI app continues to rely on EDK2 UEFI protocols at this stage.
+
+## Read-only first-stage policy
+
+The ARM64 EFI application is built with U-Boot filesystem write commands
+`CONFIG_CMD_EXT4_WRITE` and `CONFIG_FAT_WRITE` disabled. This keeps the
+initial EDK2 handoff and storage-enumeration stage read-only at the U-Boot
+command level. Do not add partition-writing, formatting or environment-save
+commands to this diagnostic build. Android partitions remain untouched.
