@@ -97,3 +97,45 @@ The GitHub Actions workflow now checks the pinned source before building:
 
 These checks prevent a source revision change from silently invalidating the
 porting assessment. They do not probe the phone's hardware.
+
+
+## Follow-up audit: native pinctrl, clock and UART binding
+
+The pinned U-Boot source contains a reusable Exynos78x0 pinctrl implementation,
+ but it is not directly compatible with the Exynos7885 DTB as currently
+ described:
+
+- `drivers/pinctrl/exynos/pinctrl-exynos78x0.c` matches only
+  `samsung,exynos78x0-pinctrl`. The upstream Exynos7885 nodes use
+  `samsung,exynos7885-pinctrl` at ALIVE (0x11cb0000), FSYS (0x13430000),
+  TOP (0x139b0000) and DISPAUD (0x148f0000). Do not add a compatible alias
+  until the bank tables and interrupt/wakeup layouts have been compared with
+  the Exynos7885 definitions; the existing 78x0 tables are not proof of an
+  exact 7885 match.
+- The pinned `drivers/clk/exynos/Makefile` builds Exynos7420 and Exynos850
+  clock drivers only. It has no Exynos7885 CMU driver. The Linux Exynos7885
+  description identifies CMU_PERI at 0x10010000, CMU_CORE at 0x12000000,
+  CMU_TOP at 0x12060000 and CMU_FSYS at 0x13400000. These are reference
+  addresses, not permission to program the registers from U-Boot.
+- The Exynos7885 UART nodes use `samsung,exynos5433-uart` (UART2 at
+  0x13820000). The pinned U-Boot `serial_s5p` match table has neither this
+  compatible nor `samsung,exynos7885-uart`; it currently matches Exynos4210
+  and Exynos850 UARTs only. Native UART must remain disabled until the
+  register layout, clock source/rate and pin routing are verified.
+
+### Next implementation gate
+
+1. Import or adapt the Exynos78x0 pinctrl driver only as a source reference.
+2. Build an Exynos7885-specific pin-bank table from the current Linux
+   Exynos7885 pinctrl definitions and the A205W known-good DTB; keep pinctrl
+   disabled until the table comparison is complete.
+3. Add a separate Exynos7885 CMU implementation only after mapping the
+   required UART clock path and safe read-only register observations.
+4. Add the Exynos5433 UART compatible only after confirming the S5P register
+   layout and baud clock; retain the EDK2 console as the fallback.
+5. Keep eMMC disabled and all storage operations read-only throughout this
+   stage. The generic EFI application remains the recovery baseline.
+
+The Exynos7885 addresses and compatibles above are cross-checked against the
+upstream Linux `exynos7885.dtsi`; they do not establish A205W pin routing or
+hardware-level operation.
