@@ -71,6 +71,37 @@ The following gaps were confirmed by inspecting that exact revision:
   clocking, pinmux, SMU semantics and timing values remain unvalidated. The
   diagnostic DTB therefore keeps eMMC disabled.
 
+## Linux upstream handoff through U-Boot EFI
+
+The selected boot chain is now:
+
+`BootShim -> EDK2 -> u-boot-sm-a205w.efi -> upstream ARM64 Linux Image -> Alpine`
+
+EDK2 remains the first-stage firmware and starts U-Boot as an EFI application.
+U-Boot, not EDK2's Multiboot code, owns the Linux handoff. The EFI build
+explicitly enables `booti`, FDT commands, read-only EXT4/FAT readers and
+partition inspection. EXT4/FAT write commands remain disabled.
+
+Expected Linux payload (to be staged on a filesystem exposed to U-Boot):
+
+- upstream ARM64 `Image`
+- validated SM-A205W Exynos7885 DTB (the current diagnostic DTB is not yet
+  approved as the production DTB)
+- Alpine initramfs containing the rootfs mount and switch_root logic
+
+The first hardware test is deliberately limited to U-Boot EFI startup,
+console availability, and discovery/read-only listing of the EDK2-visible
+filesystem. Do not hardcode an MMC device number or assume that the EDK2
+`FS4:` mapping is preserved as a U-Boot `mmc` device: confirm U-Boot's
+actual EFI Block I/O / filesystem view first. Only then add a board-specific
+read-only boot script with the verified device and paths.
+
+The eventual ARM64 handoff uses U-Boot's `booti` command with the Linux
+`Image`, initramfs and FDT. Kernel command line and initramfs rootfs path
+must be verified against the existing Alpine layout before attempting the
+first Linux boot. No Android partition writes or flashing are part of this
+workflow.
+
 ## Bring-up gates
 
 1. Keep the generic EFI application as the known-buildable handoff artifact.
