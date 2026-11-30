@@ -58,6 +58,18 @@ jobs:
           grep -q 'DWMCI_QUIRK_DISABLE_SMU' drivers/mmc/exynos_dw_mmc.c
           ! grep -q 'samsung,exynos7885-dw-mshc-smu' drivers/mmc/exynos_dw_mmc.c
 
+          # Pinctrl: Exynos78x0 is a reusable reference, not an Exynos7885
+          # binding. Require its exact compatible and build wiring to remain
+          # explicit; never silently alias it to the 7885 DT nodes.
+          grep -q 'CONFIG_PINCTRL_EXYNOS78x0' drivers/pinctrl/exynos/Kconfig
+          grep -q 'pinctrl-exynos78x0.o' drivers/pinctrl/exynos/Makefile
+          grep -q 'samsung,exynos78x0-pinctrl' drivers/pinctrl/exynos/pinctrl-exynos78x0.c
+          ! grep -q 'samsung,exynos7885-pinctrl' drivers/pinctrl/exynos/pinctrl-exynos78x0.c
+
+          # Clock controller: no native Exynos7885 CMU driver is wired into
+          # this pinned U-Boot revision. Do not enable native UART clocking.
+          ! grep -R -q 'CLK_EXYNOS7885\|exynos7885.*cmu\|cmu.*exynos7885' drivers/clk/exynos
+
           # No native Exynos7885 board target exists in this pinned tree.
           ! grep -q 'TARGET_SM_A205W' arch/arm/mach-exynos/Kconfig
 
