@@ -45,3 +45,37 @@ The ARM64 EFI application is built with U-Boot filesystem write commands
 initial EDK2 handoff and storage-enumeration stage read-only at the U-Boot
 command level. Do not add partition-writing, formatting or environment-save
 commands to this diagnostic build. Android partitions remain untouched.
+
+## Source audit at pinned U-Boot revision
+
+The current EFI artifact is still the generic `efi-arm_app64_defconfig` application.
+The pinned source revision is `imd-tec/qcom-u-boot@7b4825015a6cc3b1a22180039913b9d82696a2bb`.
+The following gaps were confirmed by inspecting that exact revision:
+
+- `arch/arm/mach-exynos/Kconfig` has Exynos7 targets for Espresso7420 and the
+  A3/A5/A7 2017 phones, but no SM-A205W / Exynos7885 board target.
+- The existing `configs/a5y17lte_defconfig` explicitly identifies the donor
+  SM-A520F board as Exynos7880. It is a reference for code structure only and
+  must not be treated as a validated SM-A205W configuration.
+- `drivers/serial/serial_s5p.c` does not list
+  `samsung,exynos7885-uart` or `samsung,exynos5433-uart` in its match table.
+  Therefore the current DTB's UART2 node does not establish that this U-Boot
+  revision can bind the native Samsung UART driver. The EFI application still
+  uses the EDK2 console protocol; it does not use this native UART driver.
+- The Exynos7885 SoC description identifies eMMC at `0x13500000` with the
+  `samsung,exynos7885-dw-mshc-smu` compatible and separate BIU/CIU clocks.
+  The node remains disabled in the diagnostic DTB. No eMMC access is enabled
+  by this port at this stage.
+
+## Bring-up gates
+
+1. Keep the generic EFI application as the known-buildable handoff artifact.
+2. Add and compile a native Exynos7885/A205W board target only after the
+   required SoC, clock, pinctrl, UART and SMU/eMMC driver bindings are present.
+3. Validate UART and eMMC in read-only mode before adding any boot or storage
+   write path. Use a device-verified A205W DTB for memory and reserved-memory
+   layout; do not infer those values from the minimal diagnostic DTB.
+
+A successful EFI build proves PE/COFF packaging and compilation only. It does
+not prove native Exynos initialization, UART output, eMMC enumeration or Linux
+handoff on physical hardware.
