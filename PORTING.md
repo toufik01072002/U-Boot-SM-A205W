@@ -62,10 +62,14 @@ The following gaps were confirmed by inspecting that exact revision:
   Therefore the current DTB's UART2 node does not establish that this U-Boot
   revision can bind the native Samsung UART driver. The EFI application still
   uses the EDK2 console protocol; it does not use this native UART driver.
-- The Exynos7885 SoC description identifies eMMC at `0x13500000` with the
-  `samsung,exynos7885-dw-mshc-smu` compatible and separate BIU/CIU clocks.
-  The node remains disabled in the diagnostic DTB. No eMMC access is enabled
-  by this port at this stage.
+- The Exynos7885 SoC description identifies eMMC at `0x13500000` with
+  `samsung,exynos7885-dw-mshc-smu` and separate BIU/CIU clocks. The pinned
+  U-Boot `exynos_dw_mmc` driver does not match the Exynos7885 compatible
+  directly, but it does match the fallback `samsung,exynos7-dw-mshc-smu`
+  compatible. Its Exynos7 variant also applies `DWMCI_QUIRK_DISABLE_SMU`
+  register writes. This is not enough evidence to enable the node: A205W
+  clocking, pinmux, SMU semantics and timing values remain unvalidated. The
+  diagnostic DTB therefore keeps eMMC disabled.
 
 ## Bring-up gates
 
@@ -79,3 +83,17 @@ The following gaps were confirmed by inspecting that exact revision:
 A successful EFI build proves PE/COFF packaging and compilation only. It does
 not prove native Exynos initialization, UART output, eMMC enumeration or Linux
 handoff on physical hardware.
+
+## CI source compatibility guard
+
+The GitHub Actions workflow now checks the pinned source before building:
+
+- It confirms that the serial driver still lacks Exynos5433/7885 UART matches;
+  native UART support is not claimed by this EFI artifact.
+- It confirms that the Exynos DW-MMC driver has an Exynos7 fallback match and
+  uses the SMU-disable quirk, while lacking a direct Exynos7885 match.
+- It confirms that no `TARGET_SM_A205W` native board target has appeared in
+  the pinned source unnoticed.
+
+These checks prevent a source revision change from silently invalidating the
+porting assessment. They do not probe the phone's hardware.
