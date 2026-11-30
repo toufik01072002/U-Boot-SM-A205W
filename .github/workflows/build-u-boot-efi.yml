@@ -87,12 +87,13 @@ jobs:
             sha256sum ../dist/u-boot-sm-a205w.efi ../dist/exynos7885-sm-a205w.dtb
           } | tee ../dist/BUILD-INFO.txt
 
-      - name: Package Alpine boot profile
+      - name: Package Alpine upstream and downstream profiles
         run: |
-          mkdir -p dist/alpine
-          cp alpine/boot.cmd alpine/README.md dist/alpine/
+          mkdir -p dist/alpine/upstream dist/alpine/downstream
+          cp alpine/boot.cmd alpine/README.md dist/alpine/upstream/
+          cp alpine/boot-downstream.cmd dist/alpine/downstream/
 
-      - name: Upload EFI application and diagnostic DTB
+      - name: Upload EFI application and Alpine boot profiles
         uses: actions/upload-artifact@v4
         with:
           name: u-boot-sm-a205w-efi
