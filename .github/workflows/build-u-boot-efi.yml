@@ -61,7 +61,90 @@ jobs:
           # Pinctrl: Exynos78x0 is a reusable reference, not an Exynos7885
           # binding. Require its exact compatible and build wiring to remain
           # explicit; never silently alias it to the 7885 DT nodes.
-          grep -q 'CONFIG_PINCTRL_EXYNOS78x0' drivers/pinctrl/exynos/Kconfig
+          grep -q '^config PINCTRL_EXYNOS78x0
+          grep -q 'pinctrl-exynos78x0.o' drivers/pinctrl/exynos/Makefile
+          grep -q 'samsung,exynos78x0-pinctrl' drivers/pinctrl/exynos/pinctrl-exynos78x0.c
+          ! grep -q 'samsung,exynos7885-pinctrl' drivers/pinctrl/exynos/pinctrl-exynos78x0.c
+
+          # Clock controller: no native Exynos7885 CMU driver is wired into
+          # this pinned U-Boot revision. Do not enable native UART clocking.
+          ! grep -R -q 'CLK_EXYNOS7885\|exynos7885.*cmu\|cmu.*exynos7885' drivers/clk/exynos
+
+          # No native Exynos7885 board target exists in this pinned tree.
+          ! grep -q 'TARGET_SM_A205W' arch/arm/mach-exynos/Kconfig
+
+      - name: Build SM-A205W diagnostic DTB
+        run: |
+          set -eux
+          test -s board/samsung/sm-a205w/exynos7885-sm-a205w.dts
+          mkdir -p dist
+          cp board/samsung/sm-a205w/exynos7885-sm-a205w.dts u-boot/dts/upstream/src/arm64/exynos/
+          cd u-boot
+          cpp -nostdinc \
+            -I dts/upstream/src/arm64/exynos \
+            -I dts/upstream/src \
+            -I dts/upstream/include \
+            -undef -x assembler-with-cpp \
+            dts/upstream/src/arm64/exynos/exynos7885-sm-a205w.dts \
+            > /tmp/exynos7885-sm-a205w.pp.dts
+          dtc -I dts -O dtb \
+            -o ../dist/exynos7885-sm-a205w.dtb \
+            /tmp/exynos7885-sm-a205w.pp.dts
+          test -s ../dist/exynos7885-sm-a205w.dtb
+          dtc -I dtb -O dts ../dist/exynos7885-sm-a205w.dtb > /tmp/a205w-check.dts
+          grep -q 'samsung,a205w' /tmp/a205w-check.dts
+          grep -q 'serial@13820000' /tmp/a205w-check.dts
+          grep -q 'stdout-path = "serial0:115200n8"' /tmp/a205w-check.dts
+
+      - name: Configure ARM64 EFI application
+        working-directory: u-boot
+        run: |
+          test -f configs/efi-arm_app64_defconfig
+          make CROSS_COMPILE=aarch64-linux-gnu- efi-arm_app64_defconfig
+
+          # U-Boot is now responsible for the Linux handoff. Include the
+          # ARM64 Image boot command, FDT editing, and read-only filesystem
+          # readers needed to load Image/initramfs/DTB after EDK2 starts us.
+          scripts/config --enable CMD_BOOTI
+          scripts/config --enable CMD_FDT
+          scripts/config --enable CMD_EXT4
+          scripts/config --enable CMD_FAT
+          scripts/config --enable CMD_PART
+
+          # Keep all storage operations read-only in this first stage.
+          scripts/config --disable CMD_EXT4_WRITE
+          scripts/config --disable FAT_WRITE
+          make CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+
+          grep -E '^(CONFIG_ARM64=y|CONFIG_EFI_CLIENT=y|CONFIG_EFI_APP_64BIT=y|CONFIG_TARGET_EFI_ARM_APP64=y|CONFIG_CMD_BOOTI=y|CONFIG_CMD_FDT=y|CONFIG_CMD_EXT4=y|CONFIG_CMD_FAT=y|CONFIG_CMD_PART=y)' .config
+          grep -q '^# CONFIG_CMD_EXT4_WRITE is not set' .config
+          grep -q '^# CONFIG_FAT_WRITE is not set' .config
+
+      - name: Build U-Boot EFI application
+        working-directory: u-boot
+        run: |
+          make CROSS_COMPILE=aarch64-linux-gnu- -j"$(nproc)" u-boot-app.efi
+          test -s u-boot-app.efi
+          file u-boot-app.efi
+          aarch64-linux-gnu-readelf -h u-boot-app.efi || true
+          cp u-boot-app.efi ../dist/u-boot-sm-a205w.efi
+          {
+            echo "Source: imd-tec/qcom-u-boot"
+            echo "Commit: 7b4825015a6cc3b1a22180039913b9d82696a2bb"
+            echo "Config: efi-arm_app64_defconfig"
+            echo "Target: AArch64 UEFI application"
+            echo "Board DTB: exynos7885-sm-a205w.dtb (diagnostic scaffold)"
+            sha256sum ../dist/u-boot-sm-a205w.efi ../dist/exynos7885-sm-a205w.dtb
+          } | tee ../dist/BUILD-INFO.txt
+
+      - name: Upload EFI application and diagnostic DTB
+        uses: actions/upload-artifact@v4
+        with:
+          name: u-boot-sm-a205w-efi
+          path: dist/
+          if-no-files-found: error
+          retention-days: 30
+ drivers/pinctrl/exynos/Kconfig
           grep -q 'pinctrl-exynos78x0.o' drivers/pinctrl/exynos/Makefile
           grep -q 'samsung,exynos78x0-pinctrl' drivers/pinctrl/exynos/pinctrl-exynos78x0.c
           ! grep -q 'samsung,exynos7885-pinctrl' drivers/pinctrl/exynos/pinctrl-exynos78x0.c
