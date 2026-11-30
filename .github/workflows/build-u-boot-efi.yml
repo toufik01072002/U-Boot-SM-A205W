@@ -43,6 +43,24 @@ jobs:
           cd u-boot
           git checkout --detach 7b4825015a6cc3b1a22180039913b9d82696a2bb
 
+      - name: Audit pinned Exynos driver compatibility
+        working-directory: u-boot
+        run: |
+          set -eux
+          # UART: the current serial driver must not be mistaken for a native
+          # Exynos7885 UART implementation. The EFI app still uses EDK2 console.
+          ! grep -q 'samsung,exynos5433-uart' drivers/serial/serial_s5p.c
+          ! grep -q 'samsung,exynos7885-uart' drivers/serial/serial_s5p.c
+
+          # MMC: the generic Exynos DW-MMC driver has an Exynos7 fallback match,
+          # but this does not validate A205W clocks, SMU policy or timings.
+          grep -q 'samsung,exynos7-dw-mshc-smu' drivers/mmc/exynos_dw_mmc.c
+          grep -q 'DWMCI_QUIRK_DISABLE_SMU' drivers/mmc/exynos_dw_mmc.c
+          ! grep -q 'samsung,exynos7885-dw-mshc-smu' drivers/mmc/exynos_dw_mmc.c
+
+          # No native Exynos7885 board target exists in this pinned tree.
+          ! grep -q 'TARGET_SM_A205W' arch/arm/mach-exynos/Kconfig
+
       - name: Build SM-A205W diagnostic DTB
         run: |
           set -eux
