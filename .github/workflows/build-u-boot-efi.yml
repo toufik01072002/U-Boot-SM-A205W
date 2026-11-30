@@ -71,7 +71,15 @@ jobs:
         run: |
           test -f configs/efi-arm_app64_defconfig
           make CROSS_COMPILE=aarch64-linux-gnu- efi-arm_app64_defconfig
+
+          # Keep the first-stage EFI application read-only.
+          scripts/config --disable CMD_EXT4_WRITE
+          scripts/config --disable FAT_WRITE
+          make CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+
           grep -E '^(CONFIG_ARM64=y|CONFIG_EFI_CLIENT=y|CONFIG_EFI_APP_64BIT=y|CONFIG_TARGET_EFI_ARM_APP64=y)' .config
+          grep -q '^# CONFIG_CMD_EXT4_WRITE is not set' .config
+          grep -q '^# CONFIG_FAT_WRITE is not set' .config
 
       - name: Build U-Boot EFI application
         working-directory: u-boot
