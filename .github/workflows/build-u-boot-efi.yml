@@ -68,8 +68,7 @@ jobs:
           cat > board/samsung/sm-a205w/a205w.env <<'EOF'
           stdin=efi-kbd
           stdout=vidconsole
-          stderr=vidconsole
-          bootdelay=-1
+                    bootdelay=-1
           EOF
           make CROSS_COMPILE=aarch64-linux-gnu- efi-arm_app64_defconfig
           scripts/config --enable SYS_CONSOLE_IS_IN_ENV
