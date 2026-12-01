@@ -69,8 +69,12 @@ The source `.cmd` file can also be entered manually at the U-Boot prompt.
 
 Both profiles load an ARM64 kernel, the Alpine initramfs, and a DTB, then call
 `booti`. The initramfs is responsible for mounting userdata
-`/dev/mmcblk0p33`, locating `/media/0/UEFI/ALP/rootfs`, mounting/binding
-required virtual filesystems, and switching root to `/sbin/init`.
+`/dev/mmcblk0p33` read-only/read-write as required by its own mount logic,
+locating `/media/0/UEFI/ALP/rootfs`, mounting/binding required virtual
+filesystems, and switching root to `/sbin/init`. The boot profile passes
+`rdinit=/init` and deliberately does not set `root=/dev/mmcblk0p33`: the
+Alpine root filesystem is a directory inside userdata, not the userdata
+partition itself.
 
 The scripts use the current handoff RAM addresses and do not write to any
 partition. Only run one profile at a time.
