@@ -63,8 +63,18 @@ jobs:
       - name: Configure ARM64 EFI application
         working-directory: u-boot
         run: |
-          # Use U-Boot's default EFI console routing and autoboot settings.
+          # Route all interactive output through one GOP video console.
+          mkdir -p board/samsung/sm-a205w
+          cat > board/samsung/sm-a205w/a205w.env <<'EOF'
+          stdin=efi-kbd
+          stdout=vidconsole
+          stderr=vidconsole
+          bootdelay=-1
+          EOF
           make CROSS_COMPILE=aarch64-linux-gnu- efi-arm_app64_defconfig
+          scripts/config --enable SYS_CONSOLE_IS_IN_ENV
+          scripts/config --enable ENV_USE_DEFAULT_ENV_TEXT_FILE
+          scripts/config --set-str ENV_DEFAULT_ENV_TEXT_FILE board/samsung/sm-a205w/a205w.env
           scripts/config --disable DEBUG_UART
           scripts/config --enable CMD_BOOTI
           scripts/config --enable CMD_FDT
@@ -74,6 +84,7 @@ jobs:
           scripts/config --disable CMD_EXT4_WRITE
           scripts/config --disable FAT_WRITE
           make CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
+          grep -E '^(CONFIG_SYS_CONSOLE_IS_IN_ENV|CONFIG_ENV_USE_DEFAULT_ENV_TEXT_FILE|CONFIG_ENV_DEFAULT_ENV_TEXT_FILE)=' .config
 
       - name: Build U-Boot EFI application and retain symbols
         working-directory: u-boot
@@ -89,7 +100,7 @@ jobs:
           {
             echo "Source: imd-tec/qcom-u-boot"
             echo "Commit: 7b4825015a6cc3b1a22180039913b9d82696a2bb"
-            echo "Config: efi-arm_app64_defconfig"
+            echo "Config: efi-arm_app64_defconfig + board/samsung/sm-a205w/a205w.env"
             echo "Target: AArch64 UEFI application"
             echo "Board DTB: exynos7885-sm-a205w.dtb (diagnostic scaffold)"
             sha256sum ../dist/u-boot-sm-a205w.efi ../dist/u-boot.elf ../dist/exynos7885-sm-a205w.dtb
