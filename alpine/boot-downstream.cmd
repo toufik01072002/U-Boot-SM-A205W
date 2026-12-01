@@ -1,21 +1,22 @@
 # Alpine Linux boot profile for the SM-A205W downstream/Eureka kernel
-# Files are loaded from the verified userdata directory. Read-only only.
+# Payload layout on userdata:
+# /media/0/UEFI/ALP/downstream/{Image,initramfs-alpine,dtbs/exynos7885.dtb}
+# Read-only loading only. No Android partition writes.
 
 setenv bootdev mmc
 setenv bootpart 0:33
-setenv bootdir /media/0/UEFI/Alpine/downstream
+setenv bootdir /media/0/UEFI/ALP/downstream
 
-# Keep the same non-overlapping handoff layout as the upstream profile.
+# Keep the previously selected non-overlapping handoff addresses.
 setenv kernel_addr_r 0xB5880000
 setenv ramdisk_addr_r 0xB521C000
 setenv fdt_addr_r 0xB6A1C000
 
-# No earlycon until the downstream UART mapping is confirmed.
+# No earlycon until downstream UART mapping is confirmed.
 setenv console_args 'console=ttySAC2,115200'
-# Initramfs mounts userdata and switches to the Alpine rootfs directory.
 setenv alpine_args 'rdinit=/init'
 
-echo "SM-A205W: loading Alpine downstream payload..."
+echo "SM-A205W: loading Alpine downstream #35..."
 
 if ext4load ${bootdev} ${bootpart} ${kernel_addr_r} ${bootdir}/Image; then
     setenv kernel_size ${filesize}
@@ -33,11 +34,11 @@ else
     exit
 fi
 
-if ext4load ${bootdev} ${bootpart} ${fdt_addr_r} ${bootdir}/A20.dtb; then
+if ext4load ${bootdev} ${bootpart} ${fdt_addr_r} ${bootdir}/dtbs/exynos7885.dtb; then
     setenv fdt_size ${filesize}
-    echo "Eureka DTB loaded: ${fdt_size} bytes at ${fdt_addr_r}"
+    echo "Eureka Exynos7885 DTB loaded: ${fdt_size} bytes at ${fdt_addr_r}"
 else
-    echo "ERROR: cannot load ${bootdir}/A20.dtb"
+    echo "ERROR: cannot load ${bootdir}/dtbs/exynos7885.dtb"
     exit
 fi
 
