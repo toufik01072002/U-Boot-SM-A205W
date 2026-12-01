@@ -63,15 +63,15 @@ jobs:
       - name: Configure ARM64 EFI application
         working-directory: u-boot
         run: |
-          # Use GOP/vidconsole as the only display output. Keep EFI keyboard
-          # input available, but do not mirror every character through ConOut.
+          # Keep GOP as the only display output and EFI keyboard as input.
+          # Disable autoboot for this diagnostic build: do not run bootflow
+          # until the EFI console and interactive U-Boot prompt are stable.
           mkdir -p board/samsung/sm-a205w
           cat > board/samsung/sm-a205w/a205w.env <<'EOF'
           stdin=efi-kbd
           stdout=vidconsole
           stderr=vidconsole
-          bootcmd=bootflow scan -lbp
-          bootdelay=2
+          bootdelay=-1
           EOF
           make CROSS_COMPILE=aarch64-linux-gnu- efi-arm_app64_defconfig
           scripts/config --enable SYS_CONSOLE_IS_IN_ENV
