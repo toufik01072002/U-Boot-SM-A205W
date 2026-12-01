@@ -63,9 +63,8 @@ jobs:
       - name: Configure ARM64 EFI application
         working-directory: u-boot
         run: |
-          # Keep GOP as the only display output and EFI keyboard as input.
-          # Disable autoboot for this diagnostic build: do not run bootflow
-          # until the EFI console and interactive U-Boot prompt are stable.
+          # Diagnostic build: GOP display, EFI keyboard, no autoboot.
+          # Preserve the default EFI memory map and device initialization.
           mkdir -p board/samsung/sm-a205w
           cat > board/samsung/sm-a205w/a205w.env <<'EOF'
           stdin=efi-kbd
@@ -87,18 +86,24 @@ jobs:
           scripts/config --disable FAT_WRITE
           make CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
 
-      - name: Build U-Boot EFI application
+      - name: Build U-Boot EFI application and retain symbols
         working-directory: u-boot
         run: |
           make CROSS_COMPILE=aarch64-linux-gnu- -j"$(nproc)" u-boot-app.efi
           cp u-boot-app.efi ../dist/u-boot-sm-a205w.efi
+          # Keep the unstripped ELF and symbol map to resolve the SError PC.
+          test -s u-boot
+          cp u-boot ../dist/u-boot.elf
+          if [ -s u-boot.map ]; then cp u-boot.map ../dist/u-boot.map; fi
+          if [ -s System.map ]; then cp System.map ../dist/System.map; fi
+          aarch64-linux-gnu-nm -n u-boot > ../dist/u-boot-symbols.txt
           {
             echo "Source: imd-tec/qcom-u-boot"
             echo "Commit: 7b4825015a6cc3b1a22180039913b9d82696a2bb"
             echo "Config: efi-arm_app64_defconfig"
             echo "Target: AArch64 UEFI application"
             echo "Board DTB: exynos7885-sm-a205w.dtb (diagnostic scaffold)"
-            sha256sum ../dist/u-boot-sm-a205w.efi ../dist/exynos7885-sm-a205w.dtb
+            sha256sum ../dist/u-boot-sm-a205w.efi ../dist/u-boot.elf ../dist/exynos7885-sm-a205w.dtb
           } | tee ../dist/BUILD-INFO.txt
 
       - name: Package Alpine upstream and downstream boot scripts
