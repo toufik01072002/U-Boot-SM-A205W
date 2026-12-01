@@ -19,7 +19,7 @@ setenv fdt_addr_r 0xB6A1C000
 
 # Keep earlycon disabled until the downstream DTB/UART mapping is confirmed.
 setenv console_args 'console=ttySAC2,115200'
-setenv alpine_args 'rdinit=/init root=/dev/mmcblk0p33 rootfstype=ext4 rootwait rw'
+setenv alpine_args 'rdinit=/init rootwait'
 
 echo "SM-A205W: loading Alpine with downstream kernel..."
 
