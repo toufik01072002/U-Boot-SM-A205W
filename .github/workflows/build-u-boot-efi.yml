@@ -63,19 +63,8 @@ jobs:
       - name: Configure ARM64 EFI application
         working-directory: u-boot
         run: |
-          # Diagnostic build: GOP display, EFI keyboard, no autoboot.
-          # Preserve the default EFI memory map and device initialization.
-          mkdir -p board/samsung/sm-a205w
-          cat > board/samsung/sm-a205w/a205w.env <<'EOF'
-          stdin=efi-kbd
-          stdout=vidconsole
-          stderr=vidconsole
-          bootdelay=-1
-          EOF
+          # Use U-Boot's default EFI console routing and autoboot settings.
           make CROSS_COMPILE=aarch64-linux-gnu- efi-arm_app64_defconfig
-          scripts/config --enable SYS_CONSOLE_IS_IN_ENV
-          scripts/config --enable ENV_USE_DEFAULT_ENV_TEXT_FILE
-          scripts/config --set-str ENV_DEFAULT_ENV_TEXT_FILE board/samsung/sm-a205w/a205w.env
           scripts/config --disable DEBUG_UART
           scripts/config --enable CMD_BOOTI
           scripts/config --enable CMD_FDT
