@@ -76,7 +76,7 @@ jobs:
               setenv bootdir media/0/UEFI/ALP/downstream
               setenv kernel_addr_r 0xB5880000
               setenv ramdisk_addr_r 0xB521C000
-              setenv fdt_addr_r 0xB6A1C000
+              setenv fdt_addr_r 0xB7500000
               if ext4load ${bootdev} ${bootpart} ${kernel_addr_r} ${bootdir}/Image; then
                   setenv kernel_size ${filesize}
                   echo "Kernel loaded: ${kernel_size} bytes"
