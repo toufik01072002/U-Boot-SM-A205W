@@ -63,13 +63,11 @@ jobs:
       - name: Configure ARM64 EFI application
         working-directory: u-boot
         run: |
-          # Route all interactive output through one GOP video console.
+          # Use only the GOP video console for standard output.
           mkdir -p board/samsung/sm-a205w
           cat > board/samsung/sm-a205w/a205w.env <<'EOF'
-          stdin=efi-kbd
           stdout=vidconsole
-stderr=vidconsole
-                    bootdelay=-1
+          bootdelay=-1
           EOF
           make CROSS_COMPILE=aarch64-linux-gnu- efi-arm_app64_defconfig
           scripts/config --enable SYS_CONSOLE_IS_IN_ENV
