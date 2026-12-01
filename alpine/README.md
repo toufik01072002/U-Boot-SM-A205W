@@ -33,16 +33,21 @@ This matches the downstream #35 layout staged on the phone. The script uses
 `console=ttySAC2,115200` and deliberately omits `earlycon` until the UART
 mapping is confirmed for this downstream kernel and DTB.
 
-## Launch
+## Automatic launch from U-Boot
 
-The CI workflow packages the source command file as `downstream/boot.scr`.
-At the U-Boot prompt, the script can be loaded and sourced only after the
-actual U-Boot filesystem device and partition have been identified.
+The current CI build embeds an experimental automatic boot profile:
+- `bootdelay=0`
+- `bootcmd=run alpine_boot`
+- `alpine_boot` loads the downstream kernel, initramfs and DTB, then calls
+  `booti` without requiring a command at the U-Boot prompt.
+- The current profile targets `mmc 0:33` and the userdata path
+  `media/0/UEFI/ALP/downstream`.
 
-Do not assume that EDK2's `FS4:` volume maps to `mmc 0:33` in U-Boot.
-The current generic EFI application may not expose native Exynos MMC or EXT4
-commands at all. First confirm the U-Boot storage view using read-only
-commands; do not add guessed device numbers to an automatic boot command.
+This device/partition mapping is an initial launch attempt, not yet confirmed
+on the generic EFI application. If U-Boot cannot access that block device or
+EXT4 filesystem, the script prints an error and returns to the U-Boot prompt.
+The user can interrupt the zero-delay autoboot with a keypress. The build
+keeps `stdout=vidconsole` and does not enable `stdin` or `stderr`.
 
 ## Shared rootfs handoff
 
