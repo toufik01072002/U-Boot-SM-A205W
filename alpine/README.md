@@ -16,78 +16,52 @@ Expected files:
   exynos7885-a205w-virtual.dtb
 ```
 
-This uses the current virtual-boot DTB and UART2 early console setting.
-
 ## 2. Downstream Eureka kernel
 
 Script: `boot-downstream.cmd`
 
-Expected files:
+Expected files on userdata:
 
 ```
-/media/0/UEFI/Alpine/downstream/
+/media/0/UEFI/ALP/downstream/
   Image
   initramfs-alpine
-  A20.dtb
+  dtbs/exynos7885.dtb
 ```
 
-Place the SM-A205W downstream/Eureka kernel image at `Image`, the Alpine
-initramfs at `initramfs-alpine`, and the native downstream device tree
-(`A20.dtb`, the 156 KB Eureka Exynos7885 DTB) in this directory.
-
-The downstream profile deliberately omits `earlycon` until its UART address
-and compatible are confirmed for this exact downstream kernel/DTB. It uses
-`console=ttySAC2,115200` as the initial console setting.
+This matches the downstream #35 layout staged on the phone. The script uses
+`console=ttySAC2,115200` and deliberately omits `earlycon` until the UART
+mapping is confirmed for this downstream kernel and DTB.
 
 ## Launch
 
-At the U-Boot prompt, once MMC and EXT4 commands are available, load and run
-the selected script. For the upstream profile:
+The CI workflow packages the source command file as `downstream/boot.scr`.
+At the U-Boot prompt, the script can be loaded and sourced only after the
+actual U-Boot filesystem device and partition have been identified.
 
-```
-load mmc 0:33 ${scriptaddr} /media/0/UEFI/Alpine/boot.scr
-source ${scriptaddr}
-```
-
-For the downstream profile:
-
-```
-load mmc 0:33 ${scriptaddr} /media/0/UEFI/Alpine/boot-downstream.scr
-source ${scriptaddr}
-```
-
-Create the matching script image on a Linux build host with `mkimage`:
-
-```
-mkimage -A arm64 -T script -C none -n "SM-A205W Alpine downstream" \
-  -d boot-downstream.cmd boot-downstream.scr
-```
-
-The source `.cmd` file can also be entered manually at the U-Boot prompt.
+Do not assume that EDK2's `FS4:` volume maps to `mmc 0:33` in U-Boot.
+The current generic EFI application may not expose native Exynos MMC or EXT4
+commands at all. First confirm the U-Boot storage view using read-only
+commands; do not add guessed device numbers to an automatic boot command.
 
 ## Shared rootfs handoff
 
-Both profiles load an ARM64 kernel, the Alpine initramfs, and a DTB, then call
-`booti`. The initramfs is responsible for mounting userdata
-`/dev/mmcblk0p33` read-only/read-write as required by its own mount logic,
-locating `/media/0/UEFI/ALP/rootfs`, mounting/binding required virtual
-filesystems, and switching root to `/sbin/init`. The boot profile passes
-`rdinit=/init` and deliberately does not set `root=/dev/mmcblk0p33`: the
-Alpine root filesystem is a directory inside userdata, not the userdata
-partition itself.
+The initramfs must mount userdata and locate
+`/media/0/UEFI/ALP/rootfs`, mount/bind required virtual filesystems, and
+switch root to `/sbin/init`. The boot profile passes `rdinit=/init` and
+does not set `root=/dev/mmcblk0p33`, because Alpine is a directory inside
+userdata rather than the userdata partition itself.
 
-The scripts use the current handoff RAM addresses and do not write to any
-partition. Only run one profile at a time.
+The boot script only loads the kernel, initramfs and DTB into RAM and calls
+`booti`; it does not write any Android partition.
 
-## Current limitations
+## Current limitations and safety
 
-- These are boot configurations, not proof that either kernel boots Alpine.
-- The U-Boot EFI build is still a generic ARM64 EFI application. Native
-  Exynos7885 eMMC/MMC, clocks, pinctrl, and UART support is not complete;
-  therefore `mmc` and `ext4load` may not yet be available at runtime.
-- Android userdata encryption may prevent direct access to the userdata
-  partition.
-- The downstream `A20.dtb` must match the exact downstream kernel build.
-  The UART selection and RAM layout still require on-device validation.
-- The generic EFI binary remains the fallback. No Android partition is
-  written or modified by either profile.
+- A successful U-Boot EFI build does not prove Linux handoff or storage access.
+- The published U-Boot remains a generic ARM64 EFI application. Native
+  Exynos7885 eMMC/MMC, clocks, pinctrl and UART support is incomplete.
+- The downstream DTB must match the exact Eureka kernel and its RAM/reserved
+  memory layout must be validated on the handset before production boot.
+- Do not enable unattended autoboot until U-Boot's actual read-only storage
+  device and filesystem access have been confirmed.
+- No Android boot, recovery or vbmeta partition is modified by this profile.
