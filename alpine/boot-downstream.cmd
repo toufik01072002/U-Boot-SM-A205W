@@ -8,7 +8,7 @@ setenv bootpart 0:21
 setenv bootdir /media/0/UEFI/ALP/downstream
 
 # Keep the previously selected non-overlapping handoff addresses.
-setenv kernel_addr_r 0x98000000
+setenv kernel_addr_r 0x96800000
 setenv ramdisk_addr_r 0x9A000000
 setenv fdt_addr_r 0x9E000000
 
