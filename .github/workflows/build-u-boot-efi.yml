@@ -68,7 +68,7 @@ jobs:
           cat > board/samsung/sm-a205w/a205w.env <<'EOF'
           stdout=vidconsole
           bootdelay=0
-          bootcmd=echo "SM-A205W: automatic Alpine downstream boot"; setenv bootdev mmc; setenv bootpart 0:33; setenv bootdir media/0/UEFI/ALP/downstream; setenv kernel_addr_r 0xB5880000; setenv ramdisk_addr_r 0xB521C000; setenv fdt_addr_r 0xB7500000; if ext4load ${bootdev} ${bootpart} ${kernel_addr_r} ${bootdir}/Image; then setenv kernel_size ${filesize}; else echo "ERROR: downstream Image unavailable"; exit; fi; if ext4load ${bootdev} ${bootpart} ${ramdisk_addr_r} ${bootdir}/initramfs-alpine; then setenv ramdisk_size ${filesize}; else echo "ERROR: Alpine initramfs unavailable"; exit; fi; if ext4load ${bootdev} ${bootpart} ${fdt_addr_r} ${bootdir}/dtbs/exynos7885.dtb; then setenv fdt_size ${filesize}; else echo "ERROR: downstream DTB unavailable"; exit; fi; setenv bootargs console=ttySAC2,115200 rdinit=/init; echo "Starting Alpine downstream"; booti ${kernel_addr_r} ${ramdisk_addr_r}:${ramdisk_size} ${fdt_addr_r}
+          bootcmd=echo "SM-A205W: automatic Alpine downstream boot"; setenv bootdev efi; setenv bootpart 0:21; setenv bootdir /media/0/UEFI/ALP/downstream; setenv kernel_addr_r 0xB5880000; setenv ramdisk_addr_r 0xB521C000; setenv fdt_addr_r 0xB7500000; if ext4load ${bootdev} ${bootpart} ${kernel_addr_r} ${bootdir}/Image; then setenv kernel_size ${filesize}; else echo "ERROR: downstream Image unavailable"; exit; fi; if ext4load ${bootdev} ${bootpart} ${ramdisk_addr_r} ${bootdir}/initramfs-alpine; then setenv ramdisk_size ${filesize}; else echo "ERROR: Alpine initramfs unavailable"; exit; fi; if ext4load ${bootdev} ${bootpart} ${fdt_addr_r} ${bootdir}/dtbs/exynos7885.dtb; then setenv fdt_size ${filesize}; else echo "ERROR: downstream DTB unavailable"; exit; fi; setenv bootargs console=ttySAC2,115200 rdinit=/init; echo "Starting Alpine downstream"; booti ${kernel_addr_r} ${ramdisk_addr_r}:${ramdisk_size} ${fdt_addr_r}
           EOF
           make CROSS_COMPILE=aarch64-linux-gnu- efi-arm_app64_defconfig
           scripts/config --enable SYS_CONSOLE_IS_IN_ENV
@@ -101,7 +101,7 @@ jobs:
             echo "Commit: 7b4825015a6cc3b1a22180039913b9d82696a2bb"
             echo "Config: efi-arm_app64_defconfig + automatic Alpine downstream environment"
             echo "Target: AArch64 UEFI application"
-            echo "Boot: bootdelay=0; bootcmd=run Alpine_boot (alias to alpine_boot)"
+            echo "Boot: bootdelay=0; EFI Block I/O efi 0:21; automatic Alpine downstream boot"
             echo "Board DTB: exynos7885-sm-a205w.dtb (diagnostic scaffold)"
             sha256sum ../dist/u-boot-sm-a205w.efi ../dist/u-boot.elf ../dist/exynos7885-sm-a205w.dtb
           } | tee ../dist/BUILD-INFO.txt
