@@ -87,7 +87,8 @@ jobs:
           make CROSS_COMPILE=aarch64-linux-gnu- olddefconfig
           grep -E '^(CONFIG_SYS_CONSOLE_IS_IN_ENV|CONFIG_ENV_USE_DEFAULT_ENV_TEXT_FILE|CONFIG_ENV_DEFAULT_ENV_TEXT_FILE)=' .config
           grep -E '^(stdout|bootdelay|bootcmd|Alpine_boot|alpine_boot)=' board/samsung/sm-a205w/a205w.env
-          grep -q '^# CONFIG_BOOTM_FAKE_GO is not set
+          grep -q '^# CONFIG_BOOTM_FAKE_GO is not set$' .config
+          echo 'Verified: CONFIG_BOOTM_FAKE_GO disabled; booti will perform the real OS handoff.'
       - name: Build U-Boot EFI application and retain symbols
         working-directory: u-boot
         run: |
