@@ -13,7 +13,7 @@ setenv ramdisk_addr_r 0x9A000000
 setenv fdt_addr_r 0x9E000000
 
 # Early console on Exynos UART2; verbose kernel log for first real handoff.
-setenv console_args 'console=ttySAC2,115200 earlycon=exynos4210_serial,0x13820000 ignore_loglevel loglevel=8'
+setenv console_args 'console=tty0 console=ttySAC2,115200 earlycon=exynos4210_serial,0x13820000 ignore_loglevel loglevel=8'
 setenv alpine_args 'rdinit=/init'
 
 echo "SM-A205W: loading Alpine downstream..."
