@@ -3,20 +3,20 @@
 # /media/0/UEFI/ALP/downstream/{Image,initramfs-alpine,dtbs/exynos7885.dtb}
 # Read-only loading only. No Android partition writes.
 
-setenv bootdev mmc
-setenv bootpart 0:33
+setenv bootdev efi
+setenv bootpart 0:21
 setenv bootdir /media/0/UEFI/ALP/downstream
 
 # Keep the previously selected non-overlapping handoff addresses.
-setenv kernel_addr_r 0xB5880000
-setenv ramdisk_addr_r 0xB521C000
-setenv fdt_addr_r 0xB6A1C000
+setenv kernel_addr_r 0x98000000
+setenv ramdisk_addr_r 0x9A000000
+setenv fdt_addr_r 0x9E000000
 
 # No earlycon until downstream UART mapping is confirmed.
 setenv console_args 'console=ttySAC2,115200'
 setenv alpine_args 'rdinit=/init'
 
-echo "SM-A205W: loading Alpine downstream #35..."
+echo "SM-A205W: loading Alpine downstream..."
 
 if ext4load ${bootdev} ${bootpart} ${kernel_addr_r} ${bootdir}/Image; then
     setenv kernel_size ${filesize}
