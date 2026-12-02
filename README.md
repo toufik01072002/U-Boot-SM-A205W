@@ -27,3 +27,7 @@ Run **Actions → Build U-Boot ARM64 EFI app → Run workflow**. The resulting a
 - Publish the binary and build metadata.
 
 This is not yet a complete Exynos 7885 U-Boot board port. Device-specific UART, storage, GPIO, clock, pinctrl and display support, plus a validated Linux boot configuration, must be added and tested separately before expecting full hardware functionality.
+
+## Downstream handoff diagnostic
+
+The EFI build prints `BOOTARGS` immediately before `booti`. If `booti` returns, it prints `ERROR: BOOTI_RETURNED`; a normal Linux handoff should not reach that marker.
